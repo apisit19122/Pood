@@ -3,3 +3,5 @@
 dist/
 *.xcodeproj
 .DS_Store
+.openrouter_key
+__pycache__/
