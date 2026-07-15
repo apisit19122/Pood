@@ -12,7 +12,8 @@ public enum TranscriptionResult: Equatable {
     case failure
 }
 
-public final class TranscriptionService {
+// @unchecked: state ภายในมีแค่ let client — ปลอดภัยต่อการเรียกข้าม task
+public final class TranscriptionService: @unchecked Sendable {
     public enum AttemptOutcome: Equatable {
         case success(String)
         case trueSilence
