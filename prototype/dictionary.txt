@@ -1,0 +1,10 @@
+# PROTOTYPE — custom dictionary ทดสอบ (บรรทัดละคำ, # = comment)
+# ใส่คำที่มักถอดผิด: ชื่อโปรเจกต์, ศัพท์เทคนิค, ชื่อคน
+pood
+OpenRouter
+SwiftUI
+menu bar
+hotkey
+Wisprflow
+CGEventTap
+Accessibility
