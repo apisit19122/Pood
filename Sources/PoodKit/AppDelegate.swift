@@ -17,6 +17,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
     private var onboardingWindow: OnboardingWindowController?
     private var tapRunning = false
+    private var onboardingPollTimer: Timer?
 
     public override init() { super.init() }
 
@@ -138,24 +139,29 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func pollTapDuringOnboarding() {
-        guard !tapRunning else { return }
-        Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { timer in
-            Task { @MainActor [weak self] in
-                guard let self else {
-                    timer.invalidate()
-                    return
-                }
-                if self.settings.onboardingCompleted || self.tapRunning {
-                    timer.invalidate()
-                    return
-                }
-                if AXIsProcessTrusted() {
-                    self.startTapIfPossible()
-                    self.rebuildStatusMenu()
-                    if self.tapRunning { timer.invalidate() }
-                }
+        guard !tapRunning, onboardingPollTimer == nil else { return }
+        onboardingPollTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.pollTapTick()
             }
         }
+    }
+
+    private func pollTapTick() {
+        if tapRunning {
+            stopOnboardingPoll()
+            return
+        }
+        if AXIsProcessTrusted() {
+            startTapIfPossible()
+            rebuildStatusMenu()
+            if tapRunning { stopOnboardingPoll() }
+        }
+    }
+
+    private func stopOnboardingPoll() {
+        onboardingPollTimer?.invalidate()
+        onboardingPollTimer = nil
     }
 
     private func applySettingsChange() {

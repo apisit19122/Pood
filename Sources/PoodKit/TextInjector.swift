@@ -20,7 +20,10 @@ public final class TextInjector {
             copyPlain(text)
             return .copiedOnly
         }
-        pasteViaClipboard(text)
+        if !pasteViaClipboard(text) {
+            // clipboard ใช้ไม่ได้ → fallback พิมพ์ตรงด้วย unicode events (SPEC ข้อ 7.3)
+            typeUnicode(text)
+        }
         return .inserted
     }
 
@@ -34,12 +37,15 @@ public final class TextInjector {
 
     // MARK: - Clipboard + Cmd+V path
 
-    private func pasteViaClipboard(_ text: String) {
+    /// คืน false เมื่อเขียน clipboard ไม่สำเร็จ (caller จะ fallback ไป typeUnicode)
+    private func pasteViaClipboard(_ text: String) -> Bool {
         let pasteboard = NSPasteboard.general
         let saved = snapshot(of: pasteboard)
 
         pasteboard.clearContents()
-        pasteboard.setString(text, forType: .string)
+        guard pasteboard.setString(text, forType: .string) else {
+            return false
+        }
         pasteboard.setString("", forType: Self.transientType)
         let ourChangeCount = pasteboard.changeCount
 
@@ -50,6 +56,7 @@ public final class TextInjector {
                 Self.restore(saved, to: pasteboard)
             }
         }
+        return true
     }
 
     private func snapshot(of pasteboard: NSPasteboard) -> [[NSPasteboard.PasteboardType: Data]] {

@@ -76,8 +76,8 @@ public final class OverlayPanel: OverlayPresenting {
         panel.orderFrontRegardless()
 
         if let delay = state.autoHideAfter {
-            hideTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
-                Task { @MainActor [weak self] in self?.fadeOut() }
+            hideTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+                Task { @MainActor in self?.fadeOut() }
             }
         }
     }
@@ -96,8 +96,8 @@ public final class OverlayPanel: OverlayPresenting {
 
     private func startElapsedTimer() {
         elapsedTimer?.invalidate()
-        elapsedTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
-            Task { @MainActor [weak self] in self?.model.elapsed += 1 }
+        elapsedTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.model.elapsed += 1 }
         }
     }
 

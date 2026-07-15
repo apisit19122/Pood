@@ -163,8 +163,8 @@ public final class DictationController {
                 audioBase64: audioBase64,
                 systemPrompt: prompt,
                 recordedDuration: duration,
-                onRetry: {
-                    Task { @MainActor [weak self] in
+                onRetry: { [weak self] in
+                    Task { @MainActor in
                         self?.overlay.show(.retrying)
                     }
                 }
