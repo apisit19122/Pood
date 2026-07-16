@@ -3,6 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>com.oat.pood</string>
+    <key>CFBundleIconFile</key><string>Pood</string>
     <key>CFBundleName</key><string>Pood</string>
     <key>CFBundleExecutable</key><string>Pood</string>
     <key>CFBundlePackageType</key><string>APPL</string>
