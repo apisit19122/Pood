@@ -35,7 +35,12 @@ public final class KeychainHelper: KeychainStoring {
         delete()
         var query = baseQuery
         query[kSecValueData as String] = Data(value.utf8)
-        SecItemAdd(query as CFDictionary, nil)
+        let status = SecItemAdd(query as CFDictionary, nil)
+        if status != errSecSuccess {
+            print("บันทึก API key ลง Keychain ไม่สำเร็จ: OSStatus \(status)")
+        } else {
+            print("บันทึก API key ลง Keychain สำเร็จ")
+        }
     }
 
     public func delete() {

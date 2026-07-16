@@ -85,8 +85,11 @@ public final class TranscriptionService: @unchecked Sendable {
             let response = try await client.transcribe(
                 audioBase64: audioBase64, systemPrompt: systemPrompt
             )
-            return Self.classify(response, recordedDuration: recordedDuration)
+            let outcome = Self.classify(response, recordedDuration: recordedDuration)
+            print("ผลถอดเสียง: outcome=\(outcome), text=\(response.text.count) ตัวอักษร, usage=\(String(describing: response.usage)), อัดไป \(String(format: "%.1f", recordedDuration)) วิ")
+            return outcome
         } catch {
+            print("ถอดเสียงล้มเหลวใน attempt นี้: \(error)")
             return .silentFailure
         }
     }

@@ -25,7 +25,8 @@ final class OverlayModel: ObservableObject {
     }
 
     func reset() {
-        levels = []
+        // prefill ศูนย์ให้เต็มความกว้างตั้งแต่แรก — แถบใหม่ไหลเข้าจากขวาแทนการค่อย ๆ ขยาย
+        levels = Array(repeating: 0, count: Self.waveformBarCount)
         elapsed = 0
     }
 }

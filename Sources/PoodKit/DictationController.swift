@@ -40,6 +40,10 @@ public final class DictationController {
 
     public static let toggleThreshold: TimeInterval = 0.5
 
+    /// ต้องมี buffer ที่มีเสียงพูดอย่างน้อยเท่านี้ (~0.25 วิ) ถึงจะส่งถอด —
+    /// กันโมเดล hallucinate ข้อความจากคลิปเงียบ และไม่เสียเงินยิง request ฟรี
+    public static let minVoicedBuffers = 3
+
     public private(set) var state: State = .idle
     var activeTask: Task<Void, Never>?
 
@@ -144,6 +148,14 @@ public final class DictationController {
             return
         }
         pressStartedAt = nil
+
+        // เงียบจริงตั้งแต่ฝั่ง client — ไม่ส่ง request (โมเดลชอบ hallucinate จากคลิปเงียบ)
+        if recording.voicedBuffers < Self.minVoicedBuffers {
+            state = .idle
+            overlay.show(.silent)
+            return
+        }
+
         state = .transcribing
         overlay.show(.transcribing)
 

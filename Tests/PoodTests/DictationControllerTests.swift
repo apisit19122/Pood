@@ -6,7 +6,7 @@ final class MockRecorder: Recording {
     var onLevel: ((Float) -> Void)?
     var onMaxDurationReached: (() -> Void)?
     var isRecording = false
-    var result = RecordingResult(wavData: Data([1, 2, 3]), duration: 5.0)
+    var result = RecordingResult(wavData: Data([1, 2, 3]), duration: 5.0, voicedBuffers: 50)
     private(set) var discarded = false
     private(set) var startedMaxDuration: TimeInterval?
 
@@ -249,6 +249,34 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertFalse(recorder.isRecording)
         controller.cancel()
         await drain(controller)
+    }
+
+    func testQuietRecordingSkipsTranscriptionAndShowsSilent() async {
+        let controller = makeController()
+        // ไม่มี buffer ไหนดังถึงเกณฑ์เสียงพูด → ห้ามยิง request เลย (กัน hallucination + ประหยัดเงิน)
+        recorder.result = RecordingResult(wavData: Data([1, 2, 3]), duration: 3.0, voicedBuffers: 0)
+        controller.hotkeyDown()
+        advance(1.0)
+        controller.hotkeyUp()
+        await drain(controller)
+        XCTAssertEqual(controller.state, .idle)
+        XCTAssertEqual(overlay.shownStates.last, .silent)
+        XCTAssertNil(transcriber.receivedPrompt, "ต้องไม่เรียก transcriber เลย")
+        XCTAssertTrue(injector.insertedTexts.isEmpty)
+        XCTAssertTrue(history.entries.isEmpty)
+    }
+
+    func testBarelyVoicedRecordingStillTranscribes() async {
+        let controller = makeController()
+        recorder.result = RecordingResult(
+            wavData: Data([1, 2, 3]), duration: 1.0,
+            voicedBuffers: DictationController.minVoicedBuffers
+        )
+        controller.hotkeyDown()
+        advance(1.0)
+        controller.hotkeyUp()
+        await drain(controller)
+        XCTAssertEqual(injector.insertedTexts, ["ข้อความ"])
     }
 
     func testPromptIncludesDictionaryWords() async {

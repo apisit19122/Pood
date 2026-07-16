@@ -4,10 +4,13 @@ import Foundation
 public struct RecordingResult {
     public let wavData: Data
     public let duration: TimeInterval
+    /// จำนวน audio buffer ที่ระดับเสียงถึงเกณฑ์เสียงพูด — ใช้กรอง "เงียบจริง" ฝั่ง client
+    public let voicedBuffers: Int
 
-    public init(wavData: Data, duration: TimeInterval) {
+    public init(wavData: Data, duration: TimeInterval, voicedBuffers: Int) {
         self.wavData = wavData
         self.duration = duration
+        self.voicedBuffers = voicedBuffers
     }
 }
 
@@ -29,6 +32,10 @@ public final class AudioRecorder {
     private let captureLock = NSLock()
     private nonisolated(unsafe) var capturedPCM = Data()
     private nonisolated(unsafe) var activeConverter: AVAudioConverter?
+    private nonisolated(unsafe) var voicedBufferCount = 0
+
+    /// ระดับ RMS (หลัง scale) ที่นับว่า buffer นั้น "มีเสียงพูด"
+    public static let voicedLevelThreshold: Float = 0.1
 
     private nonisolated static let targetFormat = AVAudioFormat(
         commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true
@@ -49,6 +56,7 @@ public final class AudioRecorder {
         captureLock.lock()
         capturedPCM = Data()
         activeConverter = converter
+        voicedBufferCount = 0
         captureLock.unlock()
 
         input.installTap(onBus: 0, bufferSize: 4096, format: inputFormat) { [weak self] buffer, _ in
@@ -73,11 +81,13 @@ public final class AudioRecorder {
 
         captureLock.lock()
         let pcm = capturedPCM
+        let voiced = voicedBufferCount
         capturedPCM = Data()
         captureLock.unlock()
 
         let wav = WavEncoder.wavData(pcm: pcm, sampleRate: 16000, channels: 1, bitsPerSample: 16)
-        return RecordingResult(wavData: wav, duration: duration)
+        print("หยุดอัด: ได้ PCM \(pcm.count) bytes (~\(String(format: "%.1f", Double(pcm.count) / 32000)) วิ), จับเวลาไว้ \(String(format: "%.1f", duration)) วิ, buffer ที่มีเสียงพูด \(voiced)")
+        return RecordingResult(wavData: wav, duration: duration, voicedBuffers: voiced)
     }
 
     public func discard() {
@@ -105,6 +115,9 @@ public final class AudioRecorder {
         captureLock.lock()
         if let converter = activeConverter {
             Self.appendConverted(buffer: buffer, converter: converter, into: &capturedPCM)
+            if level >= Self.voicedLevelThreshold {
+                voicedBufferCount += 1
+            }
         }
         captureLock.unlock()
 

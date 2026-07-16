@@ -123,8 +123,10 @@ public final class OpenRouterClient {
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         guard let (_, response) = try? await session.data(for: request),
               let http = response as? HTTPURLResponse else {
+            print("ทดสอบ key: ต่อ OpenRouter ไม่ได้ (network error)")
             return false
         }
+        print("ทดสอบ key: HTTP \(http.statusCode)")
         return (200...299).contains(http.statusCode)
     }
 }
