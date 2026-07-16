@@ -5,3 +5,4 @@ dist/
 .DS_Store
 .openrouter_key
 __pycache__/
+prototype/clips/
